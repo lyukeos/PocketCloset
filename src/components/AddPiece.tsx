@@ -1,10 +1,10 @@
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GarmentThumb } from './Avatar';
-import { analyzePhoto } from './pipeline';
-import { colors, serif } from './theme';
-import { SHAPES, type Category, type Garment, type Pattern, type Vibe } from './types';
+import { analyzePhoto } from '../pipeline';
+import { colors, serif } from '../theme';
+import { SHAPES, type Category, type Garment, type Pattern, type Vibe } from '../types';
 
 const CATEGORIES: Category[] = ['top', 'bottom', 'dress', 'shoes', 'accessory'];
 const PATTERNS: Pattern[] = ['solid', 'stripes', 'gingham', 'polka', 'lace'];
@@ -26,7 +26,7 @@ function Chips<T extends string>({ items, value, onChange }: { items: T[]; value
   );
 }
 
-export function AddPiece({ visible, onClose, onSave }: { visible: boolean; onClose: () => void; onSave: (g: Garment) => void }) {
+export function AddPiece({ onClose, onSave }: { onClose: () => void; onSave: (g: Garment) => void }) {
   const [photo, setPhoto] = useState<string>();
   const [cutout, setCutout] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -65,10 +65,8 @@ export function AddPiece({ visible, onClose, onSave }: { visible: boolean; onClo
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={s.backdrop}>
-        <View style={s.sheet}>
-          <ScrollView contentContainerStyle={{ padding: 20 }}>
+    <View style={s.sheet}>
+          <ScrollView contentContainerStyle={{ padding: 20, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
             <Text style={s.title}>Ajouter une pièce ♡</Text>
             <View style={s.previewRow}>
               <Pressable onPress={pickPhoto} style={s.photoBox}>
@@ -109,15 +107,12 @@ export function AddPiece({ visible, onClose, onSave }: { visible: boolean; onClo
               </Pressable>
             </View>
           </ScrollView>
-        </View>
-      </View>
-    </Modal>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(91,59,71,0.35)', justifyContent: 'flex-end', alignItems: 'center' },
-  sheet: { backgroundColor: colors.cream, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '92%', width: '100%', maxWidth: 520, borderWidth: 2, borderColor: colors.blush },
+  sheet: { flex: 1, backgroundColor: colors.cream },
   title: { fontFamily: serif, fontSize: 24, color: colors.ink, textAlign: 'center', marginBottom: 12, fontStyle: 'italic' },
   previewRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
   photoBox: { width: 130, height: 130, borderRadius: 20, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.blush, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

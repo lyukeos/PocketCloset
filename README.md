@@ -6,16 +6,19 @@ Upload a photo of a piece of clothing and it becomes a garment your chibi avatar
 
 One TypeScript codebase runs on **iOS, Android and the web** (Expo + React Native + react-native-web).
 
-| Closet | Aura outfit | Photo → garment |
-|---|---|---|
-| ![Closet](docs/screenshots/closet.png) | ![Aura](docs/screenshots/aura.png) | ![Add a piece](docs/screenshots/add-piece.png) |
+| Closet | Aura outfit | Your avatar | Photo → garment |
+|---|---|---|---|
+| ![Closet](docs/screenshots/closet.png) | ![Aura](docs/screenshots/aura.png) | ![Avatar](docs/screenshots/avatar.png) | ![Add a piece](docs/screenshots/add-piece.png) |
 
-## Features (prototype)
+## Features
+
+- **Three tabs + a modal.** *Penderie* (closet + dress-up), *Aura* (mood outfits) and *Moi* (avatar), with *Add a piece* as a modal, all on Expo Router.
+- **Your avatar.** Three hairstyles (long, Parisian bob, ribbon pigtails), six hair colours and five skin tones.
 
 - **Chibi avatar dress-up.** Tap any piece to try it on. Dresses replace top + bottom, and layers always stack in the right order.
-- **Photo → garment.** The background is removed on-device, the dominant colour is read from a colour histogram, and the result is tailored onto a hand-drawn SVG silhouette (blouse, cardigan, skirt, trousers, A-line, slip, Mary Janes, boots, bow, beret) with a pattern fill (solid, stripes, gingham, polka, lace trim).
+- **Photo → garment.** The background is removed on-device, the dominant colour is read from a colour histogram, and the result is tailored onto a hand-drawn SVG silhouette (blouse, cardigan, sweater, skirt, trousers, shorts, A-line, slip, babydoll, Mary Janes, boots, loafers, bow, beret, pearls) with a pattern fill (solid, stripes, gingham, polka, lace trim).
 - **Aura outfits.** Six mood profiles. Every item is scored on colour fit (HSL distance to the aura palette, gentle on neutrals) and vibe overlap, then the outfit is built slot by slot with a harmony bonus. **↻ again** rerolls within the mood.
-- **Saved closet.** Your own pieces persist locally (AsyncStorage).
+- **Saved closet.** Your pieces, outfit and avatar persist locally (Zustand + AsyncStorage).
 
 ## How it works
 
@@ -26,11 +29,12 @@ closet ──► score(item, aura) = 0.6·colourFit + 0.4·vibeFit ──► bes
 
 | Path | What lives there |
 |---|---|
-| `src/Avatar.tsx` | Chibi avatar and closet thumbnails |
-| `src/garmentArt.tsx` | Vector garment templates, pattern fills, lace scallops |
+| `src/app/` | Expo Router screens: `(tabs)/index` closet, `(tabs)/aura`, `(tabs)/me`, `add` modal |
+| `src/store.ts` | Zustand store (closet, outfit, avatar look), persisted |
+| `src/components/Avatar.tsx` | Chibi avatar (hair, skin) and closet thumbnails |
+| `src/components/garmentArt.tsx` | Vector garment templates, pattern fills, lace scallops |
 | `src/pipeline.ts` | Photo analysis: background removal + dominant colour |
 | `src/aura.ts` | Aura profiles and the outfit recommender |
-| `src/AddPiece.tsx` | Upload sheet |
 
 ## Run it
 
@@ -41,7 +45,7 @@ npx expo start        # press w for web, or scan the QR code with Expo Go
 
 ## Roadmap
 
-- **M1** Real art + app shell: Expo Router screens, polished avatar with hair/skin options, more silhouettes
+- **M1** ✅ App shell: Expo Router tabs, avatar hair/skin options, 15 silhouettes
 - **M2** Accounts + cloud closet (Supabase auth, storage, sync)
 - **M3** Smart upload: segmentation model + vision-LLM tagging
 - **M4** Aura 2.0: free-text moods, saved looks, shareable outfit cards
