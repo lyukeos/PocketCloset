@@ -30,6 +30,8 @@ closet ──► score(item, aura) = 0.6·colourFit + 0.4·vibeFit ──► bes
 | Path | What lives there |
 |---|---|
 | `src/app/` | Expo Router screens: `(tabs)/index` closet, `(tabs)/aura`, `(tabs)/me`, `add` modal |
+| `src/lib/` | Supabase client and the sync engine |
+| `supabase/migrations/` | Database schema, RLS policies, storage bucket |
 | `src/store.ts` | Zustand store (closet, outfit, avatar look), persisted |
 | `src/components/Avatar.tsx` | Chibi avatar (hair, skin) and closet thumbnails |
 | `src/components/garmentArt.tsx` | Vector garment templates, pattern fills, lace scallops |
@@ -40,13 +42,22 @@ closet ──► score(item, aura) = 0.6·colourFit + 0.4·vibeFit ──► bes
 
 ```bash
 npm install
-npx expo start        # press w for web, or scan the QR code with Expo Go
+cp .env.example .env.local   # add your Supabase URL + publishable key (optional)
+npx expo start               # press w for web, or scan the QR code with Expo Go
 ```
+
+### Cloud sync (Supabase)
+
+1. In the Supabase dashboard, open **SQL Editor**, paste [`supabase/migrations/0001_closet.sql`](supabase/migrations/0001_closet.sql) and run it. It creates `garments` and `profiles` tables plus a private `garment-photos` bucket, all locked to the signed-in user with row-level security.
+2. Put `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` in `.env.local`.
+3. Open **Moi → sign in to sync**. Anything added while signed out is uploaded on first sign-in; after that, edits, outfit and avatar look sync automatically.
+
+Without the env vars the app runs fully offline.
 
 ## Roadmap
 
 - **M1** ✅ App shell: Expo Router tabs, avatar hair/skin options, 15 silhouettes
-- **M2** Accounts + cloud closet (Supabase auth, storage, sync)
+- **M2** ✅ Accounts + cloud closet (Supabase auth, RLS tables, private photo storage, sync)
 - **M3** Smart upload: segmentation model + vision-LLM tagging
 - **M4** Aura 2.0: free-text moods, saved looks, shareable outfit cards
 - **M5** Ship: TestFlight / Play testing via EAS, web deploy
