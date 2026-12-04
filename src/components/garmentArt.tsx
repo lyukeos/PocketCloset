@@ -1,7 +1,7 @@
 import React from 'react';
 import { Circle, Defs, Ellipse, G, Line, Path, Pattern, Rect } from 'react-native-svg';
-import { shade } from './color';
-import type { Garment, Shape } from './types';
+import { shade } from '../color';
+import type { Garment, Shape } from '../types';
 
 /**
  * Every garment is a vector template (shape) tinted with the colour + pattern
@@ -15,6 +15,8 @@ const HEMS: Partial<Record<Shape, [number, number, number]>> = {
   skirt: [62, 138, 257],
   aline: [58, 142, 264],
   slip: [64, 136, 264],
+  sweater: [74, 126, 228],
+  babydoll: [62, 138, 250],
 };
 
 export const THUMB_VIEWBOX: Record<Shape, string> = {
@@ -28,6 +30,11 @@ export const THUMB_VIEWBOX: Record<Shape, string> = {
   boot: '72 258 56 42',
   bow: '108 26 64 52',
   beret: '34 18 124 46',
+  sweater: '52 138 96 96',
+  shorts: '66 212 68 44',
+  babydoll: '50 140 100 118',
+  loafer: '72 274 56 28',
+  pearls: '72 146 56 40',
 };
 
 function PatternDef({ id, g }: { id: string; g: Garment }) {
@@ -149,6 +156,53 @@ export function GarmentArt({ g, uid }: { g: Garment; uid: string }) {
         <G>
           <Rect {...sp} x={81} y={262} width={18} height={32} rx={6} />
           <Rect {...sp} x={101} y={262} width={18} height={32} rx={6} />
+        </G>
+      );
+      break;
+    case 'sweater':
+      body = (
+        <G>
+          <Path {...sp} d="M72 154 Q100 146 128 154 L142 214 L129 217 L126 228 L74 228 L71 217 L58 214 Z" />
+          <Path d="M88 152 Q100 162 112 152" fill="none" stroke={stroke} strokeWidth={1.5} />
+          {[80, 88, 96, 104, 112, 120].map((x) => (
+            <Line key={x} x1={x} y1={221} x2={x} y2={228} stroke={stroke} strokeWidth={1} opacity={0.7} />
+          ))}
+          <Path d="M94 186 Q100 180 106 186 Q100 192 94 186 Z M100 186 L96 196 M100 186 L104 196" fill="#FFFFFF" stroke="#E8A3B4" strokeWidth={1.2} />
+        </G>
+      );
+      break;
+    case 'shorts':
+      body = <Path {...sp} d="M76 218 L124 218 L126 250 L103 252 L100 236 L97 252 L74 250 Z" />;
+      break;
+    case 'babydoll':
+      body = (
+        <G>
+          <Path {...sp} d="M76 156 Q100 148 124 156 L124 182 L140 248 Q100 258 60 248 L76 182 Z" />
+          <Circle {...sp} cx={72} cy={162} r={10} />
+          <Circle {...sp} cx={128} cy={162} r={10} />
+          <Line x1={76} y1={182} x2={124} y2={182} stroke={stroke} strokeWidth={2} />
+          <Path d="M92 182 Q84 174 84 186 Q86 192 100 182 Q114 192 116 186 Q116 174 108 182 Z" fill="#FFFFFF" stroke="#E8A3B4" strokeWidth={1.2} />
+        </G>
+      );
+      break;
+    case 'loafer':
+      body = (
+        <G>
+          <Path {...sp} d="M78 292 Q78 282 90 282 Q101 282 101 292 Z" />
+          <Path {...sp} d="M99 292 Q99 282 110 282 Q122 282 122 292 Z" />
+          <Rect x={85} y={284} width={10} height={3} rx={1.5} fill="#E8C27A" />
+          <Rect x={105} y={284} width={10} height={3} rx={1.5} fill="#E8C27A" />
+        </G>
+      );
+      break;
+    case 'pearls':
+      body = (
+        <G>
+          {Array.from({ length: 11 }, (_, i) => {
+            const t = (i / 10) * Math.PI;
+            return <Circle key={i} cx={100 - Math.cos(t) * 20} cy={156 + Math.sin(t) * 16} r={3.2} fill={g.color} stroke={stroke} strokeWidth={0.8} />;
+          })}
+          <Circle cx={100} cy={177} r={4.5} fill={g.color} stroke={stroke} strokeWidth={0.8} />
         </G>
       );
       break;

@@ -17,4 +17,9 @@ export const SEED_CLOSET: Garment[] = [
   { id: 's14', name: 'Satin bow', category: 'accessory', shape: 'bow', color: '#F4A7B9', pattern: 'solid', vibes: ['romantic', 'playful'] },
   { id: 's15', name: 'Black beret', category: 'accessory', shape: 'beret', color: '#2B2326', pattern: 'solid', vibes: ['chic', 'moody'] },
   { id: 's16', name: 'Cream beret', category: 'accessory', shape: 'beret', color: '#F3E6D3', pattern: 'solid', vibes: ['cozy', 'chic'] },
+  { id: 's17', name: 'Bow-front sweater', category: 'top', shape: 'sweater', color: '#F3E6D3', pattern: 'solid', vibes: ['cozy', 'romantic'] },
+  { id: 's18', name: 'Denim shorts', category: 'bottom', shape: 'shorts', color: '#8FA9CC', pattern: 'solid', vibes: ['fresh', 'playful'] },
+  { id: 's19', name: 'Cherry babydoll', category: 'dress', shape: 'babydoll', color: '#F4B6C2', pattern: 'polka', vibes: ['playful', 'romantic'] },
+  { id: 's20', name: 'Brown loafers', category: 'shoes', shape: 'loafer', color: '#6E4636', pattern: 'solid', vibes: ['chic', 'cozy'] },
+  { id: 's21', name: 'Pearl necklace', category: 'accessory', shape: 'pearls', color: '#FFF8F1', pattern: 'solid', vibes: ['chic', 'romantic'] },
 ];
