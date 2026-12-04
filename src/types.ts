@@ -16,7 +16,8 @@ export interface Garment {
   color: string;      // hex, extracted from the photo or picked
   pattern: Pattern;
   vibes: Vibe[];
-  photoUri?: string;  // background-removed cutout (web) or original photo
+  photoUri?: string;  // background-removed cutout (web) or original photo, local only
+  photoPath?: string; // path of the uploaded photo in Supabase Storage
 }
 
 export type Outfit = Partial<Record<Category, string>>; // category -> garment id
