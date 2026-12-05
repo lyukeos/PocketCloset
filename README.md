@@ -16,8 +16,9 @@ One TypeScript codebase runs on **iOS, Android and the web** (Expo + React Nativ
 - **Your avatar.** Three hairstyles (long, Parisian bob, ribbon pigtails), six hair colours and five skin tones.
 
 - **Chibi avatar dress-up.** Tap any piece to try it on. Dresses replace top + bottom, and layers always stack in the right order.
-- **Photo → garment.** The background is removed on-device, the dominant colour is read from a colour histogram, and the result is tailored onto a hand-drawn SVG silhouette (blouse, cardigan, sweater, skirt, trousers, shorts, A-line, slip, babydoll, Mary Janes, boots, loafers, bow, beret, pearls) with a pattern fill (solid, stripes, gingham, polka, lace trim).
-- **Aura outfits.** Six mood profiles. Every item is scored on colour fit (HSL distance to the aura palette, gentle on neutrals) and vibe overlap, then the outfit is built slot by slot with a harmony bonus. **↻ again** rerolls within the mood.
+- **Photo → garment.** On-device and free: the background is flood-filled away from the photo's edges, k-means finds the main and accent colours, stripes / gingham / polka dots are detected from how the colours alternate, and the silhouette (top, trousers, dress, skirt, shoes…) is guessed from the cut-out's shape. The result is tailored onto a hand-drawn SVG silhouette (blouse, cardigan, sweater, skirt, trousers, shorts, A-line, slip, babydoll, Mary Janes, boots, loafers, bow, beret, pearls) with a pattern fill (solid, stripes, gingham, polka, lace trim).
+- **Optional AI stylist.** Two Supabase Edge Functions call Claude to tag a photo and to turn a typed mood into an aura. Off by default; the app always falls back to the on-device results.
+- **Aura outfits.** Type any mood ("first date in the rain") or pick one of six presets. Typed moods blend the presets their words point at, plus any colours you name. Every item is scored on colour fit (HSL distance to the aura palette, gentle on neutrals) and vibe overlap, then the outfit is built slot by slot with a harmony bonus. Pieces from your last few looks score a little lower, so **↻ another look** rotates through your closet.
 - **Saved closet.** Your pieces, outfit and avatar persist locally (Zustand + AsyncStorage).
 
 ## How it works
@@ -35,7 +36,9 @@ closet ──► score(item, aura) = 0.6·colourFit + 0.4·vibeFit ──► bes
 | `src/store.ts` | Zustand store (closet, outfit, avatar look), persisted |
 | `src/components/Avatar.tsx` | Chibi avatar (hair, skin) and closet thumbnails |
 | `src/components/garmentArt.tsx` | Vector garment templates, pattern fills, lace scallops |
-| `src/pipeline.ts` | Photo analysis: background removal + dominant colour |
+| `src/lib/analyze.ts` | Photo analysis: cut-out, colours, pattern, silhouette, vibes |
+| `src/lib/mood.ts`, `src/lib/ai.ts` | Typed-mood auras (offline) and the optional AI helpers |
+| `supabase/functions/` | Edge Functions for AI tagging and moods |
 | `src/aura.ts` | Aura profiles and the outfit recommender |
 
 ## Run it
@@ -54,15 +57,30 @@ npx expo start               # press w for web, or scan the QR code with Expo Go
 
 Without the env vars the app runs fully offline.
 
+### AI stylist (optional, uses the Claude API)
+
+```bash
+supabase secrets set ANTHROPIC_API_KEY=...        # stays on the server, never in the app
+supabase functions deploy analyze-garment && supabase functions deploy mood-to-aura
+```
+
+Then run [`supabase/migrations/0002_accent.sql`](supabase/migrations/0002_accent.sql) and set `EXPO_PUBLIC_AI=1` in `.env.local`. Only signed-in users can call the functions.
+
+## Tests
+
+```bash
+npm test        # photo analysis on synthetic photos, mood parsing, aura variety
+```
+
 ## Roadmap
 
 - **M1** ✅ App shell: Expo Router tabs, avatar hair/skin options, 15 silhouettes
 - **M2** ✅ Accounts + cloud closet (Supabase auth, RLS tables, private photo storage, sync)
-- **M3** Smart upload: segmentation model + vision-LLM tagging
-- **M4** Aura 2.0: free-text moods, saved looks, shareable outfit cards
+- **M3** ✅ Smart upload: on-device pattern + silhouette detection, optional Claude tagging, typed moods
+- **M4** Saved looks, outfit of the day, shareable outfit cards
 - **M5** Ship: TestFlight / Play testing via EAS, web deploy
 
-Photo analysis currently runs on web; on phones you pick the colour by hand until M3 moves it server-side.
+On-device photo analysis runs on web; on phones the AI stylist does the tagging (or you pick by hand when it is off).
 
 ## License
 

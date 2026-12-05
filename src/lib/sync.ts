@@ -9,16 +9,16 @@ export const useSync = create<{ status: Status; email?: string; error?: string }
 }));
 
 interface GarmentRow {
-  id: string; name: string; category: Garment['category']; shape: Garment['shape']; color: string;
+  id: string; name: string; category: Garment['category']; shape: Garment['shape']; color: string; accent: string | null;
   pattern: Garment['pattern']; vibes: Garment['vibes']; photo_path: string | null; created_at?: string;
 }
 
 const toRow = (g: Garment) => ({
-  id: g.id, name: g.name.slice(0, 80), category: g.category, shape: g.shape, color: g.color,
+  id: g.id, name: g.name.slice(0, 80), category: g.category, shape: g.shape, color: g.color, accent: g.accent ?? null,
   pattern: g.pattern, vibes: g.vibes, photo_path: g.photoPath ?? null, updated_at: new Date().toISOString(),
 });
 const fromRow = (r: GarmentRow): Garment => ({
-  id: r.id, name: r.name, category: r.category, shape: r.shape, color: r.color,
+  id: r.id, name: r.name, category: r.category, shape: r.shape, color: r.color, accent: r.accent ?? undefined,
   pattern: r.pattern, vibes: r.vibes ?? [], photoPath: r.photo_path ?? undefined,
 });
 /** What we compare to decide whether a garment needs re-uploading. */

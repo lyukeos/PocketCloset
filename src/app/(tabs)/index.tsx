@@ -3,8 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GarmentThumb } from '../../components/Avatar';
 import { Chip, Screen, Stage, ui } from '../../components/ui';
-import { AURAS } from '../../aura';
-import { useCloset, useClosetItems } from '../../store';
+import { useCloset, useClosetItems, useCurrentAura } from '../../store';
 import { colors, serif } from '../../theme';
 import type { Category } from '../../types';
 
@@ -15,9 +14,9 @@ const TABS: { key: Category | 'all'; label: string }[] = [
 
 export default function ClosetScreen() {
   const items = useClosetItems();
-  const { outfit, toggle, removeItem, auraId } = useCloset();
+  const { outfit, toggle, removeItem } = useCloset();
   const [tab, setTab] = useState<Category | 'all'>('all');
-  const aura = AURAS.find((a) => a.id === auraId);
+  const aura = useCurrentAura();
   const shown = tab === 'all' ? items : items.filter((g) => g.category === tab);
 
   return (

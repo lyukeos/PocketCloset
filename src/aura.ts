@@ -29,7 +29,9 @@ export const AURAS: Aura[] = [
 
 /** How well a single garment fits an aura: colour fit (60%) + vibe overlap (40%). */
 export function scoreItem(g: Garment, aura: Aura): number {
-  const colorFit = Math.max(...aura.palette.map((p) => colorSimilarity(g.color, p)));
+  const fit = (c: string) => Math.max(...aura.palette.map((p) => colorSimilarity(c, p)));
+  // a print's second colour counts a little: pink gingham suits a pink mood even on white
+  const colorFit = g.accent ? Math.max(fit(g.color), fit(g.color) * 0.7 + fit(g.accent) * 0.3) : fit(g.color);
   const neutralBonus = isNeutral(g.color) ? 0.08 : 0; // neutrals go with any mood
   const vibeFit = g.vibes.filter((v) => aura.vibes.includes(v)).length / Math.max(1, aura.vibes.length);
   return Math.min(1, colorFit * 0.6 + vibeFit * 0.4 + neutralBonus);
@@ -45,9 +47,14 @@ function pick<T>(items: { item: T; score: number }[], rand: () => number): T | u
   return best[0].item;
 }
 
-export function buildAuraOutfit(closet: Garment[], aura: Aura, rand = Math.random): Outfit {
+/**
+ * recent: garment ids from the last few aura looks; each repeat costs a little score,
+ * so tapping again (or asking for a similar mood) rotates through the closet.
+ */
+export function buildAuraOutfit(closet: Garment[], aura: Aura, rand = Math.random, recent: string[] = []): Outfit {
+  const repeatPenalty = (id: string) => recent.filter((r) => r === id).length * 0.12;
   const scored = (c: Category) =>
-    closet.filter((g) => g.category === c).map((g) => ({ item: g, score: scoreItem(g, aura) }));
+    closet.filter((g) => g.category === c).map((g) => ({ item: g, score: scoreItem(g, aura) - repeatPenalty(g.id) }));
 
   const outfit: Outfit = {};
   const dresses = scored('dress');
@@ -66,7 +73,7 @@ export function buildAuraOutfit(closet: Garment[], aura: Aura, rand = Math.rando
     outfit.bottom = pick(bottoms, rand)?.id;
   }
   outfit.shoes = pick(scored('shoes'), rand)?.id;
-  const acc = scored('accessory').filter((a) => a.score > 0.45);
+  const acc = scored('accessory').filter((a) => a.score > 0.4);
   outfit.accessory = pick(acc, rand)?.id;
   return outfit;
 }

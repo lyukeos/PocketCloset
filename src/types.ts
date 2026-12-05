@@ -14,6 +14,7 @@ export interface Garment {
   category: Category;
   shape: Shape;
   color: string;      // hex, extracted from the photo or picked
+  accent?: string;    // second colour for stripes / gingham / dots (defaults to white)
   pattern: Pattern;
   vibes: Vibe[];
   photoUri?: string;  // background-removed cutout (web) or original photo, local only
