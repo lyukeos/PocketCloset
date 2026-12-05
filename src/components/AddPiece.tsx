@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GarmentThumb } from './Avatar';
+import { aiEnabled, tagGarment } from '../lib/ai';
 import { analyzePhoto } from '../pipeline';
 import { colors, serif } from '../theme';
 import { SHAPES, type Category, type Garment, type Pattern, type Vibe } from '../types';
@@ -36,24 +37,43 @@ export function AddPiece({ onClose, onSave }: { onClose: () => void; onSave: (g:
   const [color, setColor] = useState('#F4A7B9');
   const [pattern, setPattern] = useState<Pattern>('solid');
   const [vibes, setVibes] = useState<Vibe[]>(['romantic']);
+  const [accent, setAccent] = useState<string>();
+  const [guess, setGuess] = useState<string>();
 
   const reset = () => {
     setPhoto(undefined); setCutout(undefined); setName(''); setCategory('top'); setShape(SHAPES.top[0]);
-    setColor('#F4A7B9'); setPattern('solid'); setVibes(['romantic']);
+    setColor('#F4A7B9'); setPattern('solid'); setVibes(['romantic']); setAccent(undefined); setGuess(undefined);
   };
 
   const pickPhoto = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6, base64: aiEnabled });
     if (res.canceled || !res.assets?.[0]) return;
-    const uri = res.assets[0].uri;
+    const asset = res.assets[0];
+    const uri = asset.uri;
     setPhoto(uri);
     setBusy(true);
     try {
       const a = await analyzePhoto(uri);
       if (a) {
-        setColor(a.color);
         setCutout(a.cutoutUri);
-        if (a.busy > 0.55) setPattern('stripes');
+        setColor(a.color);
+        setAccent(a.accent);
+        setPattern(a.pattern);
+        setCategory(a.category);
+        setShape(a.shape);
+        setVibes(a.vibes);
+        setName((n) => n || a.name);
+        setGuess(`looks like: ${a.name.toLowerCase()}`);
+      } else {
+        setGuess(undefined);
+      }
+      // optional: Claude tags the photo (signed-in users, when the Edge Function is deployed)
+      const b64 = a?.jpegBase64 ?? asset.base64 ?? undefined;
+      const t = b64 ? await tagGarment(b64, a?.jpegBase64 ? 'image/jpeg' : asset.mimeType ?? 'image/jpeg') : null;
+      if (t) {
+        setCategory(t.category); setShape(t.shape); setColor(t.color); setAccent(t.accent ?? undefined);
+        setPattern(t.pattern); setVibes(t.vibes); setName((n) => (n && n !== a?.name ? n : t.name));
+        setGuess(`✨ stylist says: ${t.name.toLowerCase()}`);
       }
     } finally {
       setBusy(false);
@@ -62,6 +82,7 @@ export function AddPiece({ onClose, onSave }: { onClose: () => void; onSave: (g:
 
   const draft: Garment = {
     id: 'draft', name: name || 'New piece', category, shape, color, pattern, vibes, photoUri: cutout ?? photo,
+    accent: pattern === 'solid' || pattern === 'lace' ? undefined : accent,
   };
 
   return (
@@ -77,6 +98,7 @@ export function AddPiece({ onClose, onSave }: { onClose: () => void; onSave: (g:
               <Text style={s.arrow}>→</Text>
               <View style={s.photoBox}><GarmentThumb g={draft} size={110} /></View>
             </View>
+            {guess && <Text style={s.guess}>{guess.startsWith('✨') ? guess : `✨ ${guess}`}</Text>}
             <Text style={s.small}>
               Your photo's background is removed and its main colour is pulled out, then it's tailored onto a chibi pattern. Tweak anything below.
             </Text>
@@ -93,6 +115,16 @@ export function AddPiece({ onClose, onSave }: { onClose: () => void; onSave: (g:
                 <Pressable key={c} onPress={() => setColor(c)} style={[s.swatch, { backgroundColor: c }, c === color && s.swatchOn]} />
               ))}
             </View>
+            {pattern !== 'solid' && pattern !== 'lace' && (
+              <>
+                <Text style={s.label}>second colour</Text>
+                <View style={s.chipRow}>
+                  {[...new Set([accent ?? '#FFFFFF', ...SWATCHES])].map((c) => (
+                    <Pressable key={c} onPress={() => setAccent(c)} style={[s.swatch, { backgroundColor: c }, c === (accent ?? '#FFFFFF') && s.swatchOn]} />
+                  ))}
+                </View>
+              </>
+            )}
             <Text style={s.label}>pattern</Text>
             <Chips items={PATTERNS} value={pattern} onChange={setPattern} />
             <Text style={s.label}>vibes (powers the aura button)</Text>
@@ -119,6 +151,7 @@ const s = StyleSheet.create({
   photo: { width: 126, height: 126 },
   photoHint: { color: colors.inkSoft, textAlign: 'center' },
   arrow: { fontSize: 22, color: colors.rose },
+  guess: { color: colors.roseDeep, fontSize: 14, textAlign: 'center', marginTop: 10, fontStyle: 'italic' },
   small: { color: colors.inkSoft, fontSize: 12, textAlign: 'center', marginTop: 10 },
   label: { color: colors.ink, fontFamily: serif, fontSize: 14, marginTop: 14, marginBottom: 6 },
   input: { borderWidth: 1.5, borderColor: colors.blush, borderRadius: 14, padding: 10, backgroundColor: '#fff', color: colors.ink },

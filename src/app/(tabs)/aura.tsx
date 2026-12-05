@@ -1,13 +1,29 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { aiEnabled, moodToAura } from '../../lib/ai';
+import { auraFromText } from '../../lib/mood';
 import { Screen, Stage, ui } from '../../components/ui';
 import { AURAS } from '../../aura';
-import { useCloset } from '../../store';
+import { useCloset, useCurrentAura } from '../../store';
 import { colors, serif } from '../../theme';
 
 export default function AuraScreen() {
   const { auraId, wearAura } = useCloset();
-  const aura = AURAS.find((a) => a.id === auraId);
+  const aura = useCurrentAura();
+  const [mood, setMood] = useState('');
+  const [thinking, setThinking] = useState(false);
+
+  const styleMood = async () => {
+    const text = mood.trim();
+    if (!text) return;
+    setThinking(true);
+    try {
+      const ai = await moodToAura(text);
+      wearAura(ai ? { ...ai, id: `mood:${text.toLowerCase()}` } : auraFromText(text));
+    } finally {
+      setThinking(false);
+    }
+  };
 
   return (
     <Screen title="Aura" subtitle="pick a mood, we'll dress you from your closet">
@@ -22,9 +38,18 @@ export default function AuraScreen() {
         )}
       </Stage>
 
+      <View style={s.moodRow}>
+        <TextInput style={s.moodInput} value={mood} onChangeText={setMood} onSubmitEditing={styleMood} returnKeyType="go"
+          placeholder="describe your mood… e.g. first date in the rain" placeholderTextColor={colors.inkSoft} maxLength={120} />
+        <Pressable style={[ui.primary, s.moodBtn]} onPress={styleMood} disabled={thinking} accessibilityLabel="style my mood">
+          {thinking ? <ActivityIndicator color="#fff" /> : <Text style={ui.primaryText}>✨</Text>}
+        </Pressable>
+      </View>
+      {aiEnabled && <Text style={s.aiNote}>moods are read by your AI stylist</Text>}
+
       <View style={[ui.row, { marginTop: 14 }]}>
-        <Pressable style={ui.primary} onPress={() => wearAura(AURAS[Math.floor(Math.random() * AURAS.length)].id)}>
-          <Text style={ui.primaryText}>🔮 surprise me</Text>
+        <Pressable style={ui.soft} onPress={() => wearAura(AURAS[Math.floor(Math.random() * AURAS.length)].id)}>
+          <Text style={ui.softText}>🔮 surprise me</Text>
         </Pressable>
         {aura && (
           <Pressable style={ui.soft} onPress={() => wearAura(aura.id)}>
@@ -48,6 +73,10 @@ export default function AuraScreen() {
 }
 
 const s = StyleSheet.create({
+  moodRow: { flexDirection: 'row', width: '100%', gap: 8, marginTop: 16, alignItems: 'center' },
+  moodInput: { flex: 1, borderWidth: 1.5, borderColor: colors.blush, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', color: colors.ink, fontSize: 16 },
+  moodBtn: { paddingHorizontal: 18, minWidth: 56, alignItems: 'center' },
+  aiNote: { color: colors.inkSoft, fontSize: 11, marginTop: 6 },
   name: { fontFamily: serif, fontSize: 20, color: colors.ink, fontStyle: 'italic' },
   blurb: { color: colors.inkSoft, fontSize: 13, marginTop: 2, textAlign: 'center' },
   list: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 18, justifyContent: 'center', marginBottom: 30 },

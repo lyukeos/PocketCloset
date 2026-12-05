@@ -1,18 +1,16 @@
 import { Platform } from 'react-native';
-import { rgbToHex } from './color';
+import { analyzePixels, type Analysis } from './lib/analyze';
 
-export interface PhotoAnalysis {
-  color: string;          // dominant garment colour
-  cutoutUri?: string;     // PNG with the background removed (web only in the prototype)
-  busy: number;           // 0..1, how "printed" the garment looks (hint for pattern)
+export interface PhotoAnalysis extends Omit<Analysis, 'mask' | 'coverage'> {
+  cutoutUri?: string; // PNG with the background removed
+  jpegBase64?: string; // small JPEG of the original photo, for the optional AI tagger
 }
 
+const SIZE = 160; // analysis resolution: fast on phones, plenty for colour + silhouette
+
 /**
- * Prototype photo -> garment step, fully on-device and free:
- *  1. downscale the photo
- *  2. estimate the background from the border pixels and mask it out
- *  3. bucket the remaining pixels and take the most common colour
- * Production swaps step 2 for a real segmentation model (see the plan doc).
+ * Photo → garment suggestions, fully on-device and free (see src/lib/analyze.ts).
+ * Web uses a canvas; native returns null until the server-side path (Edge Function) is on.
  */
 export async function analyzePhoto(uri: string): Promise<PhotoAnalysis | null> {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
@@ -23,47 +21,35 @@ export async function analyzePhoto(uri: string): Promise<PhotoAnalysis | null> {
     i.onerror = rej;
     i.src = uri;
   });
-
-  const W = 160;
-  const H = Math.max(1, Math.round((img.height / img.width) * W));
+  const scale = SIZE / Math.max(img.width, img.height);
+  const W = Math.max(1, Math.round(img.width * scale));
+  const H = Math.max(1, Math.round(img.height * scale));
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(img, 0, 0, W, H);
-  const data = ctx.getImageData(0, 0, W, H);
-  const px = data.data;
 
-  // 1) background = average of the outer border
-  let br = 0, bg = 0, bb = 0, bn = 0;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      if (x > 3 && x < W - 4 && y > 3 && y < H - 4) continue;
-      const i = (y * W + x) * 4;
-      br += px[i]; bg += px[i + 1]; bb += px[i + 2]; bn++;
-    }
+  // small copy for the AI tagger (keeps uploads ~50 KB)
+  const big = document.createElement('canvas');
+  const s2 = Math.min(1, 512 / Math.max(img.width, img.height));
+  big.width = Math.round(img.width * s2);
+  big.height = Math.round(img.height * s2);
+  big.getContext('2d')!.drawImage(img, 0, 0, big.width, big.height);
+  const jpegBase64 = big.toDataURL('image/jpeg', 0.8).split(',')[1];
+
+  const pixels = ctx.getImageData(0, 0, W, H);
+  const a = analyzePixels({ data: pixels.data, width: W, height: H });
+  if (!a) return null;
+
+  // cut-out: knock out the background, soften the edge by one pixel
+  for (let i = 0; i < W * H; i++) {
+    if (!a.mask[i]) { pixels.data[i * 4 + 3] = 0; continue; }
+    const x = i % W, y = (i / W) | 0;
+    const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1 || !a.mask[i - 1] || !a.mask[i + 1] || !a.mask[i - W] || !a.mask[i + W];
+    if (edge) pixels.data[i * 4 + 3] = 140;
   }
-  br /= bn; bg /= bn; bb /= bn;
-
-  // 2) mask + 3) histogram of foreground colours (4 bits per channel)
-  const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
-  let fg = 0;
-  for (let i = 0; i < px.length; i += 4) {
-    const d = Math.hypot(px[i] - br, px[i + 1] - bg, px[i + 2] - bb);
-    if (d < 48) { px[i + 3] = 0; continue; }
-    fg++;
-    const key = ((px[i] >> 4) << 8) | ((px[i + 1] >> 4) << 4) | (px[i + 2] >> 4);
-    const e = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
-    e.n++; e.r += px[i]; e.g += px[i + 1]; e.b += px[i + 2];
-    buckets.set(key, e);
-  }
-  if (fg < 20) return { color: rgbToHex(br, bg, bb), busy: 0 };
-
-  const sorted = [...buckets.values()].sort((a, b) => b.n - a.n);
-  const top = sorted[0];
-  const color = rgbToHex(top.r / top.n, top.g / top.n, top.b / top.n);
-  const topShare = sorted.slice(0, 3).reduce((s, e) => s + e.n, 0) / fg;
-
-  ctx.putImageData(data, 0, 0);
-  return { color, cutoutUri: canvas.toDataURL('image/png'), busy: 1 - topShare };
+  ctx.putImageData(pixels, 0, 0);
+  const { mask: _m, coverage: _c, ...rest } = a;
+  return { ...rest, cutoutUri: canvas.toDataURL('image/png'), jpegBase64 };
 }

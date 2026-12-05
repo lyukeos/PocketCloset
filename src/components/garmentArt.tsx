@@ -40,13 +40,13 @@ export const THUMB_VIEWBOX: Record<Shape, string> = {
 function PatternDef({ id, g }: { id: string; g: Garment }) {
   const base = g.color;
   const accent = shade(base, base > '#888888' ? -0.12 : 0.18);
-  const white = '#FFFFFF';
+  const white = g.accent ?? '#FFFFFF';
   switch (g.pattern) {
     case 'stripes':
       return (
         <Pattern id={id} patternUnits="userSpaceOnUse" width={8} height={8}>
           <Rect width={8} height={8} fill={base} />
-          <Rect width={3} height={8} fill={white} opacity={0.8} />
+          <Rect width={8} height={3} fill={white} opacity={0.9} />
         </Pattern>
       );
     case 'gingham':
